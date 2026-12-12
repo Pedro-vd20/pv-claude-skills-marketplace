@@ -1,0 +1,14 @@
+{
+  "name": "pv-claude-skills-marketplace",
+  "owner": {
+    "name": "Pedro Velasquez"
+  },
+  "description": "A library of coding skills and agents for Claude Code.",
+  "plugins": [
+    {
+      "name": "example-plugin",
+      "source": "./plugins/example-plugin",
+      "description": "Starter plugin demonstrating the skill/agent layout for this marketplace."
+    }
+  ]
+}
