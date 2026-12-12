@@ -1,0 +1,8 @@
+{
+  "name": "review-agents",
+  "description": "Agents that review code for bugs, audit test coverage, check against style/best-practice guidelines, and run security and dependency audits.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pedro Velasquez"
+  }
+}

@@ -6,9 +6,49 @@
   "description": "A library of coding skills and agents for Claude Code.",
   "plugins": [
     {
-      "name": "example-plugin",
-      "source": "./plugins/example-plugin",
-      "description": "Starter plugin demonstrating the skill/agent layout for this marketplace."
+      "name": "lang-style",
+      "source": "./plugins/lang-style",
+      "description": "Per-language coding best practices and style guidelines."
+    },
+    {
+      "name": "testing-practices",
+      "source": "./plugins/testing-practices",
+      "description": "Language-agnostic testing best practices: coverage, structure, mocking."
+    },
+    {
+      "name": "review-agents",
+      "source": "./plugins/review-agents",
+      "description": "Agents for bug, test-coverage, style, security, and dependency review."
+    },
+    {
+      "name": "coding-workflows",
+      "source": "./plugins/coding-workflows",
+      "description": "Agent-loop workflows and spec-to-implementation-doc skills."
+    },
+    {
+      "name": "debugging-observability",
+      "source": "./plugins/debugging-observability",
+      "description": "Root-cause debugging agents plus logging/instrumentation and runbook skills."
+    },
+    {
+      "name": "skill-authoring",
+      "source": "./plugins/skill-authoring",
+      "description": "Meta skills for authoring this marketplace's own skills, agents, CLAUDE.md, and hooks."
+    },
+    {
+      "name": "git-workflows",
+      "source": "./plugins/git-workflows",
+      "description": "Git/worktree hygiene, PR and commit discipline skills."
+    },
+    {
+      "name": "codebase-docs",
+      "source": "./plugins/codebase-docs",
+      "description": "Codebase comprehension/onboarding, docs-drift auditing, ADR writing."
+    },
+    {
+      "name": "ci-automation",
+      "source": "./plugins/ci-automation",
+      "description": "Headless/CI automation and model-routing/cost-control skills."
     }
   ]
 }

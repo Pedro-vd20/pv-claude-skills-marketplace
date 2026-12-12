@@ -1,8 +1,0 @@
-{
-  "name": "example-plugin",
-  "description": "Starter plugin with one example skill and one example agent.",
-  "version": "0.1.0",
-  "author": {
-    "name": "Pedro Velasquez"
-  }
-}

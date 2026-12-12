@@ -1,0 +1,8 @@
+{
+  "name": "testing-practices",
+  "description": "Language-agnostic skills for writing good tests, achieving solid coverage without over-testing, test structure, and mocking.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pedro Velasquez"
+  }
+}

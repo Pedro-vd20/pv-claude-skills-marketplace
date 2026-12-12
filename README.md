@@ -13,31 +13,47 @@ claude plugin marketplace add Pedro-vd20/pv-claude-skills-marketplace
 Install a plugin from it:
 
 ```bash
-claude plugin install example-plugin@pv-claude-skills-marketplace
+claude plugin install lang-style@pv-claude-skills-marketplace
 ```
 
 Both commands also work inside an interactive Claude Code session as slash commands:
 
 ```
 /plugin marketplace add Pedro-vd20/pv-claude-skills-marketplace
-/plugin install example-plugin@pv-claude-skills-marketplace
+/plugin install lang-style@pv-claude-skills-marketplace
 ```
+
+## Plugins
+
+| Plugin | Status | Covers |
+|---|---|---|
+| `lang-style` | Built (python-style) | Per-language coding best practices and style guidelines |
+| `testing-practices` | Planned | Language-agnostic test coverage, structure, and mocking practices |
+| `review-agents` | Planned | Bug, test-coverage, style, security, and dependency review agents |
+| `coding-workflows` | Planned | Agent-loop workflows; spec-to-implementation-doc skills |
+| `debugging-observability` | Planned | Root-cause debugging agents; logging/instrumentation and runbook skills |
+| `skill-authoring` | Planned | Meta skills for authoring this marketplace's own skills/agents/CLAUDE.md/hooks |
+| `git-workflows` | Planned | Git/worktree hygiene; PR and commit discipline |
+| `codebase-docs` | Planned | Codebase comprehension/onboarding; docs-drift auditing; ADR writing |
+| `ci-automation` | Planned | Headless/CI automation; model-routing and cost-control skills |
+
+Each plugin is independently installable and versioned — install only what you need.
 
 ## Repo structure
 
 ```
 .
 ├── .claude-plugin/
-│   └── marketplace.json        # Marketplace manifest — lists every plugin below
+│   └── marketplace.json          # Marketplace manifest — lists every plugin below
 └── plugins/
-    └── example-plugin/         # One directory per plugin
+    └── <plugin-name>/            # One directory per plugin
         ├── .claude-plugin/
-        │   └── plugin.json     # Plugin manifest (name, version, author)
+        │   └── plugin.json       # Plugin manifest (name, version, author)
         ├── skills/
-        │   └── example-skill/
-        │       └── SKILL.md    # One skill per directory
+        │   └── <skill-name>/
+        │       └── SKILL.md      # One skill per directory
         └── agents/
-            └── example-agent.md  # One agent per file
+            └── <agent-name>.md   # One agent per file
 ```
 
 ## Adding a new plugin

@@ -1,0 +1,8 @@
+{
+  "name": "codebase-docs",
+  "description": "Read-only codebase comprehension and onboarding, documentation-drift auditing, and architecture-decision-record writing.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pedro Velasquez"
+  }
+}

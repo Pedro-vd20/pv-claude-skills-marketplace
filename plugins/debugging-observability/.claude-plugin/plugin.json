@@ -1,0 +1,8 @@
+{
+  "name": "debugging-observability",
+  "description": "Agents and skills for root-causing bugs and production incidents, plus the logging/instrumentation and runbooks that make root-causing possible.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pedro Velasquez"
+  }
+}

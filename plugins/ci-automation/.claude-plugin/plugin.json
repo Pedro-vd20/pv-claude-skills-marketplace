@@ -1,0 +1,8 @@
+{
+  "name": "ci-automation",
+  "description": "Headless/CI automation patterns and model-routing or cost-control skills for running agents outside an interactive session.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pedro Velasquez"
+  }
+}

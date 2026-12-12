@@ -1,0 +1,8 @@
+{
+  "name": "skill-authoring",
+  "description": "Meta skills for authoring skills and agents for this marketplace, tuning CLAUDE.md, managing context budget, and writing hooks/permission scoping.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pedro Velasquez"
+  }
+}

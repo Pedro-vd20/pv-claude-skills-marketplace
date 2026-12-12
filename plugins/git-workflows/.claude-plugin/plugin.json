@@ -1,0 +1,8 @@
+{
+  "name": "git-workflows",
+  "description": "Skills for git/worktree hygiene with agents: parallel-session isolation, PR and commit discipline, resolving review comments.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Pedro Velasquez"
+  }
+}
