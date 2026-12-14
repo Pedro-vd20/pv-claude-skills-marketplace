@@ -29,7 +29,7 @@ Both commands also work inside an interactive Claude Code session as slash comma
 |---|---|---|
 | `lang-style` | Built (python-style) | Per-language coding best practices and style guidelines |
 | `testing-practices` | Planned | Language-agnostic test coverage, structure, and mocking practices |
-| `review-agents` | Planned | Bug, test-coverage, style, security, and dependency review agents |
+| `review-agents` | In progress (security review pipeline) | Bug, test-coverage, style, security, and dependency review agents |
 | `coding-workflows` | Planned | Agent-loop workflows; spec-to-implementation-doc skills |
 | `debugging-observability` | Planned | Root-cause debugging agents; logging/instrumentation and runbook skills |
 | `skill-authoring` | Planned | Meta skills for authoring this marketplace's own skills/agents/CLAUDE.md/hooks |

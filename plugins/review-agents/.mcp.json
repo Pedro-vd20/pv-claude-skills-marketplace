@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "cve-mcp": {
+      "command": "cve-mcp",
+      "args": [],
+      "env": {
+        "NVD_API_KEY": "${NVD_API_KEY:-}",
+        "GITHUB_TOKEN": "${CVE_MCP_GITHUB_TOKEN:-}"
+      }
+    }
+  }
+}
