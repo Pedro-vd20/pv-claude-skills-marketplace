@@ -122,6 +122,12 @@ ARTIFACT_FILE_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
         r"^\.DS_Store$",
     )
 )
+VAGUE_VERIFY: re.Pattern[str] = re.compile(
+    r"^\s*(is |was |gets |got |must be |should be )?"
+    r"(called|invoked|used|run)"
+    r"( at least once| with anything| with any args?| somehow)?\s*\.?\s*$",
+    re.IGNORECASE,
+)
 CODE_EXTENSIONS: frozenset[str] = frozenset({
     ".py", ".pyi", ".js", ".jsx", ".mjs", ".cjs", ".ts", ".tsx", ".go",
     ".rs", ".java", ".kt", ".kts", ".scala", ".groovy", ".rb", ".php",
@@ -883,9 +889,14 @@ def _check_mocks(test: dict[str, Any], where: str, report: Report) -> None:
             report.errors.append(f"{where}: every mock must be an object")
             continue
 
-        _get_str(mock, "target", f"{where} mock", report)
+        target: str | None = _get_str(mock, "target", f"{where} mock", report)
         _get_str(mock, "behavior", f"{where} mock", report)
-        _get_str(mock, "verify", f"{where} mock", report)
+        verify: str | None = _get_str(mock, "verify", f"{where} mock", report)
+        if verify is not None and VAGUE_VERIFY.match(verify):
+            report.errors.append(
+                f"{where} mock {target}: verify {verify!r} is too loose; "
+                "state the exact arguments and count, or 'not called'",
+            )
 
 
 def _check_test(

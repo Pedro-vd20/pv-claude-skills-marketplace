@@ -83,8 +83,49 @@ For each planned test, in the plan's order:
   `scenario`, create every mock in `mocks` using the strict or autospec
   form (rules section 3), and write:
   - every assertion in `assertions`, with the exact values given
-  - every mock `verify`: call arguments, call count, order, or
-    `assert_not_called` / `not.toHaveBeenCalled()` / the equivalent
+  - every mock `verify`, as an exact assertion (see "Asserting mocks"
+    below)
+
+### Asserting mocks
+
+**Every test asserts every mock active during its run**, including void
+methods that return nothing. Rules section 3 is the full rule. In
+practice:
+
+- **Find every active mock**, not just the ones in this test's plan
+  entry: mocks created in the test, in decorators, in fixtures it uses
+  (including autouse fixtures and `conftest.py`), in `setUp`, and in
+  `beforeEach`. If a mock is active but the plan gives it no `verify`,
+  derive the assertion from the plan's `scenario` and the mock's
+  documented contract, and record that under `notes`. Never leave it
+  unasserted.
+- **Void methods get the same exact assertion as any other mock.** The
+  call is their only effect, so:
+
+  ```python
+  repo.save.assert_called_once_with(Record(id=7, status=Status.DONE))
+  audit_log.write.assert_called_once_with("user 7 completed")
+  conn.close.assert_called_once_with()
+  ```
+
+  not `assert repo.save.called`, and not leaving `close` out because it
+  returns None.
+- **Exact means arguments and count together.**
+  - One call: `assert_called_once_with(...)` (`toHaveBeenCalledTimes(1)`
+    plus `toHaveBeenCalledWith(...)`).
+  - Several calls: compare the whole call list
+    (`mock.call_args_list == [call(...), ...]`).
+  - Order across mocks, when the plan says it matters: attach them to
+    one parent mock and compare its `mock_calls`, or use the runner's
+    order matcher.
+  - Use `ANY` (`expect.any(...)`) only for an argument whose value
+    genuinely can't be known, like a generated ID.
+- **Mocks the run must not reach** are asserted as not called
+  (`assert_not_called()`, `not.toHaveBeenCalled()`).
+- **Before you run a test, check it:** list every mock active in it,
+  and confirm each one has an exact call assertion or a not-called
+  assertion. Any missing assertion is a defect in your test code. Fix
+  it before you run.
 - `modify`: change the existing test named `name` as the plan
   describes, and nothing else in it.
 - `remove`: delete only the test named `name`.

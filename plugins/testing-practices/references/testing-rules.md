@@ -96,13 +96,35 @@ expensive integration tests and maximize unit tests.
 
 ## 3. Mocking and mock verification
 
-- **Every mock must be verified.** Assert that it was called with the
-  expected arguments, and the expected number of times. A mock that is
-  set up but never asserted on hides the most common bug in glue code:
-  calling a collaborator with the wrong arguments.
-- **Assert the negative too.** On a branch where a collaborator must
-  *not* be called (the local-file branch must not download), assert
-  that it was not called.
+- **Every test asserts every mock that is active during its run.** No
+  exceptions. "Active" means any mock in place while the test runs,
+  wherever it was created: in the test body, a decorator, a fixture
+  (including autouse fixtures and `conftest.py`), `setUp`, or
+  `beforeEach`. A mock that is set up but never asserted on hides the
+  most common bug in glue code: calling a collaborator with the wrong
+  arguments, the wrong number of times, or not at all.
+- **Void methods are asserted too, especially void methods.** A method
+  that returns nothing (`save`, `close`, `commit`, `send`, `publish`,
+  `log`, `delete`, `flush`, `notify`) has no return value whose effect
+  would show up in the result. Its call *is* its whole effect, so the
+  call is the only thing that can catch a bug in it. Assert it exactly:
+  `repo.save.assert_called_once_with(expected_record)`, not
+  `assert repo.save.called`.
+- **Assert exactly, not loosely.** For each active mock, assert the full
+  set of calls the run should make: arguments and count together.
+  - Exactly one call: `assert_called_once_with(...)`.
+  - Several calls: compare the whole list, for example
+    `assert mock.call_args_list == [call(a), call(b)]`. Checking only
+    the last call or "any call" misses extra and missing calls.
+  - Never just `assert_called()`, `.called`, or `toHaveBeenCalled()`
+    with no arguments, unless the arguments truly can't be known (for
+    example a generated ID). Then match its type (`ANY`,
+    `expect.any(String)`), and still assert the count and every
+    argument that can be known.
+- **Assert the negative too.** Every active mock the run must *not*
+  call (the local-file branch must not download; an error raised before
+  the write must not commit) is asserted as not called. A mock is never
+  left unasserted just because this test's path doesn't reach it.
 - **Verify the order** when it matters (open before write, write before
   commit).
 - **Mocks must enforce the real signature.** Use the strict form of

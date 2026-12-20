@@ -143,8 +143,17 @@ Apply the rules' sections 2 to 7.
   exists, otherwise a new one placed and named by the repo's
   convention. List that one source file in `sources`. Every
   collaborator from another module is mocked with an autospec-style
-  mock, and every mock has a `verify` saying exactly what is asserted
-  about its calls (arguments, count, order, or "not called").
+  mock.
+- **Each test's `mocks` lists every mock active during that test**
+  (rules section 3). That includes mocks from shared fixtures, autouse
+  fixtures, and `setUp`, and void methods (`save`, `close`, `commit`,
+  `send`, `log`, ...) that return nothing. Every entry has an exact
+  `verify` covering both the arguments and the count, like
+  `called once with (record)`, or
+  `called exactly [call('a'), call('b')]`. A mock this test's path never
+  reaches still gets an entry, with `verify` set to `not called`. A
+  `verify` of "called", "called with anything", or "was used" is not
+  acceptable.
 - **Cover in priority order** for every changed function: happy path,
   every branch, edge cases, error paths, and suspected bugs.
 - **Integration tests: few,** only per section 5. Set `kind` to
