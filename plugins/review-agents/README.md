@@ -1,6 +1,7 @@
 # review-agents
 
-Code-review agents. Currently: the **security review pipeline**.
+Code-review agents. Currently: the **security review pipeline** and the
+**readability reviewer**.
 
 | Component | What it is |
 |---|---|
@@ -10,6 +11,9 @@ Code-review agents. Currently: the **security review pipeline**.
 | `scripts/security-scan.sh` | Deterministic scanners: osv-scanner, gitleaks, semgrep |
 | `scripts/security_plan.py` / `security_gate.py` | Diff splitting and the pass/fail coverage gate |
 | `.mcp.json` | Bundles the `cve-mcp` server for CVE severity enrichment |
+| `skills/readability-review-pipeline` | Entry point for readability review. Runs pre-pass → reviewer → gate |
+| `agents/readability-reviewer` | Applies 13 readability rules and decides every pre-pass hit. Sonnet 5.5, pipeline-only, read-only (no shell). Rules and sources: [references/readability-review-research.md](references/readability-review-research.md) |
+| `scripts/readability_prepass.py` / `readability_gate.py` | Deterministic checks (Python AST, ruff, lizard, comment patterns), best effort with WARNINGs when a linter is missing; and the pass/fail gate. Share `readability_rules.py`, and reuse `security_plan.py`'s git helpers |
 
 Design and sources: [references/security-reviewer-architecture.md](references/security-reviewer-architecture.md).
 
@@ -125,3 +129,53 @@ python3 <plugin>/scripts/security_gate.py --plan .security-review/plan.json --re
 
 If preflight failed, `<out>/preflight.json` explains why and there is no
 `result.json`, so the gate fails.
+
+## Readability review pipeline
+
+### Setup (recommended)
+
+Only `git` and `python3` are required. Install the linters for a complete
+review:
+
+```bash
+pipx install ruff lizard   # or: brew install ruff, plus pipx install lizard
+```
+
+Without them the review still runs, in **best-effort** mode. The reviewer
+checks the missing linter's rules by hand (ruff: R12 dead code in Python;
+lizard: R1 length and R10 parameters in other languages). Findings keep
+their usual severity, and each affected file also gets a WARNING.
+
+**Severities:** MUST-FIX blocks the change, and SHOULD-FIX doesn't. WARNING
+doesn't block it either (the review can still pass), but whoever ran the
+review must show it to the user. The gate's JSON lists the warnings and
+sets `needs_human_review: true`. The reviewer raises WARNINGs for:
+- best-effort checks,
+- files the pre-pass couldn't parse,
+- anything else it couldn't review fully.
+
+Optional repo overrides go in `.claude/readability-review.json`:
+
+```json
+{"max_function_lines": 60, "max_nesting_depth": 3, "max_parameters": 5,
+ "max_comment_lines": 3, "exclude": ["migrations/*.py"]}
+```
+
+### Usage
+
+```
+/review-agents:readability-review-pipeline                  # current branch + uncommitted changes
+/review-agents:readability-review-pipeline 123 --out .readability-review
+```
+
+For automated loops, always pass `--out`, then gate on the exit code:
+
+```bash
+python3 <plugin>/scripts/readability_gate.py --prepass .readability-review/prepass.json --result .readability-review/result.json
+```
+
+Any MUST-FIX finding (rules R1–R8) fails the gate. So does a missing git,
+a pre-pass hit the reviewer didn't decide, a best-effort file without a
+WARNING, or code changed after review. When `needs_human_review` is true,
+show the `warnings` to a person even if the gate passed, or pass
+`--block-on-warnings` to fail instead.

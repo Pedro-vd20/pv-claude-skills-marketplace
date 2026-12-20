@@ -8,6 +8,7 @@ description: >
   and returns candidate findings with file:line locations for independent
   verification. Read-only by construction: it has no shell or write tools.
 tools: Read, Grep, Glob, mcp__plugin_review-agents_cve-mcp__triage_cve, mcp__plugin_review-agents_cve-mcp__bulk_cve_lookup, mcp__plugin_review-agents_cve-mcp__lookup_cve, mcp__plugin_review-agents_cve-mcp__get_epss_score, mcp__plugin_review-agents_cve-mcp__check_kev_status, mcp__plugin_review-agents_cve-mcp__check_poc_availability, mcp__plugin_review-agents_cve-mcp__scan_github_advisories, mcp__plugin_review-agents_cve-mcp__get_cwe_info
+disallowedTools: Write, Edit, MultiEdit, NotebookEdit, Bash, BashOutput, KillShell, Agent
 model: opus
 effort: high
 ---

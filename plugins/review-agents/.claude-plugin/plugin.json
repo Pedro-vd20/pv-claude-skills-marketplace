@@ -1,8 +1,17 @@
 {
   "name": "review-agents",
   "description": "Agents that review code for bugs, audit test coverage, check against style/best-practice guidelines, and run security and dependency audits.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Pedro Velasquez"
-  }
+  },
+  "skills": [
+    "./skills/security-review-pipeline",
+    "./skills/readability-review-pipeline"
+  ],
+  "agents": [
+    "./agents/security-reviewer.md",
+    "./agents/security-finding-verifier.md",
+    "./agents/readability-reviewer.md"
+  ]
 }

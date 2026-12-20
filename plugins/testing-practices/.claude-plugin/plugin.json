@@ -1,8 +1,15 @@
 {
   "name": "testing-practices",
-  "description": "Language-agnostic skills for writing good tests, achieving solid coverage without over-testing, test structure, and mocking.",
-  "version": "0.1.0",
+  "description": "Testing best practices and an adversarial test-writing pipeline: an Opus planner decides what unit and integration tests a change needs, and a Sonnet writer writes them, touching only test files.",
+  "version": "0.2.0",
   "author": {
     "name": "Pedro Velasquez"
-  }
+  },
+  "skills": [
+    "./skills/write-tests"
+  ],
+  "agents": [
+    "./agents/test-planner.md",
+    "./agents/test-writer.md"
+  ]
 }

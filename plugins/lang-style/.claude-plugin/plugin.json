@@ -1,8 +1,11 @@
 {
   "name": "lang-style",
   "description": "Per-language coding best practices and style guidelines (PEP 8 + house rules for Python, with more languages to follow).",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "author": {
     "name": "Pedro Velasquez"
-  }
+  },
+  "skills": [
+    "./skills/python-style"
+  ]
 }

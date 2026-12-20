@@ -9,6 +9,7 @@ description: >
   REFUTED, or UNCERTAIN with a confidence score and file:line evidence.
   Read-only by construction: it has no shell or write tools.
 tools: Read, Grep, Glob, mcp__plugin_review-agents_cve-mcp__triage_cve, mcp__plugin_review-agents_cve-mcp__lookup_cve, mcp__plugin_review-agents_cve-mcp__get_epss_score, mcp__plugin_review-agents_cve-mcp__check_kev_status, mcp__plugin_review-agents_cve-mcp__check_poc_availability, mcp__plugin_review-agents_cve-mcp__scan_github_advisories
+disallowedTools: Write, Edit, MultiEdit, NotebookEdit, Bash, BashOutput, KillShell, Agent
 model: sonnet
 effort: high
 ---
