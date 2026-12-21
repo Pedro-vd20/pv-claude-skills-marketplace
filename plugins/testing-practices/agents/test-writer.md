@@ -88,14 +88,13 @@ For each planned test, in the plan's order:
 
 ### Asserting mocks
 
-**Every test asserts every mock active during its run**, including void
-methods that return nothing. Rules section 3 is the full rule. In
-practice:
+**Every test asserts every mock its run calls**, including void methods
+that return nothing. Rules section 3 is the full rule. In practice:
 
-- **Find every active mock**, not just the ones in this test's plan
-  entry: mocks created in the test, in decorators, in fixtures it uses
-  (including autouse fixtures and `conftest.py`), in `setUp`, and in
-  `beforeEach`. If a mock is active but the plan gives it no `verify`,
+- **Find every mock the run calls**, not just the ones in this test's
+  plan entry: mocks created in the test, in decorators, in fixtures it
+  uses (including autouse fixtures and `conftest.py`), in `setUp`, and
+  in `beforeEach`. If the run calls a mock the plan gives no `verify`,
   derive the assertion from the plan's `scenario` and the mock's
   documented contract, and record that under `notes`. Never leave it
   unasserted.
@@ -120,14 +119,34 @@ practice:
     order matcher.
   - Use `ANY` (`expect.any(...)`) only for an argument whose value
     genuinely can't be known, like a generated ID.
-- **Mocks the run must not reach** are asserted as not called
-  (`assert_not_called()`, `not.toHaveBeenCalled()`).
-- **Before you run a test, check it:** list every mock active in it,
-  and confirm each one has an exact call assertion or a not-called
-  assertion. Any missing assertion is a defect in your test code. Fix
-  it before you run.
+- **"Not called" only where the plan puts it.** Write
+  `assert_not_called()` (`not.toHaveBeenCalled()`) exactly where the
+  plan's `verify` says `not called`. Don't add the same not-called
+  assertion to every other test on that branch: rules section 5 forbids
+  that repetition.
+- **Before you run a test, check it:** list every mock its run calls,
+  and confirm each one has an exact call assertion. Any missing
+  assertion is a defect in your test code. Fix it before you run.
+
+### Resource files and performance tests
+
+- **Local files go in `tests/resources/`** (or the folder the plan
+  names). Create each resource file the plan lists, with exactly the
+  content its tests' `scenario` describes. Never point a test at a file
+  outside the tests directory, a real temp directory, or a path on
+  your machine. When the plan mocks `tempfile` or `open`, make the mock
+  hand back a file from `tests/resources/`.
+- **Performance tests** are written like any other test, wrapped in a
+  timer: the repo's benchmark harness if the plan names one, otherwise
+  a monotonic clock (`time.perf_counter()`, `performance.now()`).
+  Assert that the elapsed time is below the plan's bound, using the
+  plan's input size. Keep the bound exactly as planned, even if the
+  test fails: a failing performance test is a finding, not a number to
+  loosen.
 - `modify`: change the existing test named `name` as the plan
-  describes, and nothing else in it.
+  describes, and nothing else in it. Never change an existing test the
+  plan doesn't list as `modify`, even if it fails after the change. A
+  failing existing test is reported, not rewritten (rules section 6).
 - `remove`: delete only the test named `name`.
 
 A plan entry for a `support` file (a conftest, fixture, or helper)

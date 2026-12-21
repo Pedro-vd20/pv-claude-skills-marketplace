@@ -1,7 +1,8 @@
 # review-agents
 
-Code-review agents. Currently: the **security review pipeline** and the
-**readability reviewer**.
+Code-review agents. Currently: the **security review pipeline**, the
+**readability reviewer**, the **correctness reviewer**, the
+**first-principles reviewer**, and the **architecture reviewer**.
 
 | Component | What it is |
 |---|---|
@@ -14,6 +15,9 @@ Code-review agents. Currently: the **security review pipeline** and the
 | `skills/readability-review-pipeline` | Entry point for readability review. Runs pre-pass → reviewer → gate |
 | `agents/readability-reviewer` | Applies 13 readability rules and decides every pre-pass hit. Sonnet 5.5, pipeline-only, read-only (no shell). Rules and sources: [references/readability-review-research.md](references/readability-review-research.md) |
 | `scripts/readability_prepass.py` / `readability_gate.py` | Deterministic checks (Python AST, ruff, lizard, comment patterns), best effort with WARNINGs when a linter is missing; and the pass/fail gate. Share `readability_rules.py`, and reuse `security_plan.py`'s git helpers |
+| `agents/correctness-reviewer` | Checks the change does what its PR description, docstrings, and names say, then hunts 14 bug classes (loaded only when relevant) and enforces the owner's mutation rules M1–M4. Opus 5.5, standalone, read-only (no shell): give it a patch file. Checks: `references/correctness-checks/`; sources: [references/correctness-review-research.md](references/correctness-review-research.md) |
+| `agents/first-principles-reviewer` | Audits the *design* of a plan (before coding) or a change (after coding): should each new component or requirement exist, which claims are hard, soft or assumptions, and whether a simpler design meets the goal. Also runs seven object model checks (O1–O7) on new or reshaped classes: definition, subtypes, fit with the existing hierarchy, responsibilities, speculative flexibility, invalid states, and misuse-resistant interfaces. Returns a JSON verdict for a code/review loop: `proceed`, `revise-design` (evidence-backed blockers only), `delete-requirement`, `needs-test` (the loop runs the requested measurement and re-invokes), or `needs-input`. Opus 5.5, read-only (no shell). **Requires the `coding-workflows` plugin**, whose `first-principles` skill it preloads; it stops with `needs-input` if the skill is missing. Object checks: `references/first-principles-checks/` |
+| `agents/architecture-reviewer` | Reviews the architecture impact of a code or infrastructure change: hosting, communication, scaling across replicas, cache staleness and invalidation, datastore fit, distributed consistency (dual writes, idempotency, ordering, coordination), reliability, rollout, cost, and boundaries and ADR conformance. Gated: returns `NOT_APPLICABLE` for changes with no architecture decision. Builds a sourced context sheet first, so every finding is tied to a cited deployment fact (for example `replicas: 3`). Verdicts include `NEEDS_DECISION` when safety depends on an unanswered question such as expected scale. Opus 5.5, standalone, read-only (no shell): give it a patch file. Checks: `references/architecture-checks/`; sources: [references/architecture-review-research.md](references/architecture-review-research.md) |
 
 Design and sources: [references/security-reviewer-architecture.md](references/security-reviewer-architecture.md).
 
@@ -179,3 +183,37 @@ a pre-pass hit the reviewer didn't decide, a best-effort file without a
 WARNING, or code changed after review. When `needs_human_review` is true,
 show the `warnings` to a person even if the gate passed, or pass
 `--block-on-warnings` to fail instead.
+
+## Correctness reviewer
+
+Standalone for now (no pipeline, verifier, or gate yet). It has no shell, so
+give it a patch file of the change, including new files:
+
+```bash
+git add -N . && git diff main > /tmp/change.patch
+```
+
+Then ask Claude to run the `correctness-reviewer` agent on that patch, with
+the PR description if there is one. It returns an intent ledger, the checks
+it applied, findings with a concrete failure scenario for each, and a JSON
+block. Any CRITICAL, HIGH, or MUST-FIX (mutation rules M1–M4) finding means
+CHANGES_REQUESTED.
+
+## Architecture reviewer
+
+Standalone, like the correctness reviewer. Give it a patch file, plus
+whatever context you have:
+
+```bash
+git add -N . && git diff main > /tmp/change.patch
+```
+
+Then ask Claude to run the `architecture-reviewer` agent on that patch.
+Pass the PR description, paths to design docs or ADRs, and scale targets
+(users, RPS, latency and availability goals) if you have them. Without
+scale targets, scale findings come back conditional, and the expected
+scale is listed as an open decision.
+
+Verdicts: `NOT_APPLICABLE` (no architecture decision in the change),
+`PASS`, `PASS_WITH_NOTES`, `NEEDS_DECISION` (a blocking question for a
+person, not a fix), and `CHANGES_REQUESTED` (any CRITICAL or HIGH finding).

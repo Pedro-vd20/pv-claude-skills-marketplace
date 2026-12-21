@@ -29,8 +29,8 @@ Both commands also work inside an interactive Claude Code session as slash comma
 |---|---|---|
 | `lang-style` | Built (python-style) | Per-language coding best practices and style guidelines |
 | `testing-practices` | In progress (adversarial write-tests pipeline) | Testing rules; Opus-planned, Sonnet-written unit and integration tests for a change, touching only test files |
-| `review-agents` | In progress (security review pipeline, readability reviewer) | Bug, test-coverage, style, security, and dependency review agents |
-| `coding-workflows` | Planned | Agent-loop workflows; spec-to-implementation-doc skills |
+| `review-agents` | In progress (security review pipeline, readability, correctness, first-principles, and architecture reviewers) | Bug, test-coverage, style, security, and dependency review agents |
+| `coding-workflows` | In progress (build-feature loop, first-principles skill, spec-to-techdoc agent) | Agent-loop workflows; spec-to-implementation-doc skills; first-principles decide/audit for design choices |
 | `debugging-observability` | Planned | Root-cause debugging agents; logging/instrumentation and runbook skills |
 | `skill-authoring` | Planned | Meta skills for authoring this marketplace's own skills/agents/CLAUDE.md/hooks |
 | `git-workflows` | Planned | Git/worktree hygiene; PR and commit discipline |

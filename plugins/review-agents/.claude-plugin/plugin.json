@@ -1,7 +1,7 @@
 {
   "name": "review-agents",
-  "description": "Agents that review code for bugs, audit test coverage, check against style/best-practice guidelines, and run security and dependency audits.",
-  "version": "0.2.0",
+  "description": "Agents that review code for bugs, audit test coverage, check against style/best-practice guidelines, run security and dependency audits, and review the architecture impact of code and infrastructure changes, plus a first-principles design reviewer for code/review loops.",
+  "version": "0.5.0",
   "author": {
     "name": "Pedro Velasquez"
   },
@@ -12,6 +12,9 @@
   "agents": [
     "./agents/security-reviewer.md",
     "./agents/security-finding-verifier.md",
-    "./agents/readability-reviewer.md"
+    "./agents/readability-reviewer.md",
+    "./agents/correctness-reviewer.md",
+    "./agents/first-principles-reviewer.md",
+    "./agents/architecture-reviewer.md"
   ]
 }

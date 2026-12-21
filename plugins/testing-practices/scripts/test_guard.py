@@ -21,15 +21,26 @@ check
     --restore, revert those files to their snapshot state. With
     --result, also check that the writer reported on every planned
     test.
+check-source
+    The reverse check, for an agent that writes source code: find every
+    test file that changed since the snapshot. With --restore, revert
+    those files to their snapshot state.
+
+What counts as a test file comes from common naming conventions. A repo
+with its own layout can add patterns when taking the snapshot, and
+every later command reuses them: --test-glob marks paths as tests, and
+--source-glob marks paths as source even if they look like tests.
 
 Prints one JSON object and exits 0 (pass), 1 (fail), or 2 (unreadable
 or malformed input, which is also a failure).
 
 Usage:
     test_guard.py snapshot --base REF --out DIR
+                           [--test-glob GLOB]... [--source-glob GLOB]...
     test_guard.py validate-plan --snapshot SNAPSHOT.json --plan PLAN.json
     test_guard.py check --snapshot SNAPSHOT.json --plan PLAN.json
                         [--result RESULT.json] [--restore]
+    test_guard.py check-source --snapshot SNAPSHOT.json [--restore]
 """
 
 from __future__ import annotations
@@ -65,6 +76,12 @@ DIFF_HAS_CHANGES: int = 1
 RENAME_OR_COPY_CODES: frozenset[str] = frozenset({"R", "C"})
 UNTRACKED_CODE: str = "??"
 DEVNULL_PATH: str = "/dev/null"
+GLOB_TOKENS: dict[str, str] = {
+    "**/": "(?:.*/)?",
+    "**": ".*",
+    "*": "[^/]*",
+    "?": "[^/]",
+}
 
 TEST_DIR_NAMES: frozenset[str] = frozenset({
     "test",
@@ -186,8 +203,9 @@ class TestCategory(Enum):
     HAPPY_PATH = "happy_path"
     BRANCH = "branch"
     EDGE_CASE = "edge_case"
-    ERROR_PATH = "error_path"
-    SUSPECTED_BUG = "suspected_bug"
+    EXCEPTION = "exception"
+    METHOD = "method"
+    BAD_INPUT = "bad_input"
     CONTRACT = "contract"
     PERFORMANCE = "performance"
 
@@ -207,6 +225,7 @@ class ViolationKind(Enum):
 
     SOURCE = "source"
     UNPLANNED_TEST = "unplanned_test"
+    TEST = "test"
 
 
 @dataclass(frozen=True)
@@ -254,6 +273,25 @@ class ChangedFile:
 
 
 @dataclass(frozen=True)
+class PathRules:
+    """A repo's own patterns for telling test files from source files."""
+
+    test_globs: tuple[str, ...] = ()
+    source_globs: tuple[str, ...] = ()
+
+    def is_test(self, path: str) -> bool:
+        """Return True if a repo-relative path is a test file.
+
+        Source globs win over test globs, and both win over the naming
+        conventions in is_test_path.
+        """
+        if matches_any_glob(path, self.source_globs):
+            return False
+
+        return matches_any_glob(path, self.test_globs) or is_test_path(path)
+
+
+@dataclass(frozen=True)
 class Snapshot:
     """The working-tree state recorded before any agent ran."""
 
@@ -263,6 +301,7 @@ class Snapshot:
     base: str
     dirty: dict[str, DirtyFile]
     changed_files: list[ChangedFile]
+    rules: PathRules
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> Snapshot:
@@ -278,6 +317,10 @@ class Snapshot:
             changed_files=[
                 ChangedFile.from_dict(item) for item in data["changed_files"]
             ],
+            rules=PathRules(
+                test_globs=tuple(data.get("test_globs", ())),
+                source_globs=tuple(data.get("source_globs", ())),
+            ),
         )
 
     def to_dict(self) -> dict[str, Any]:
@@ -293,6 +336,8 @@ class Snapshot:
                 for item in self.dirty.values()
             ],
             "changed_files": [item.to_dict() for item in self.changed_files],
+            "test_globs": list(self.rules.test_globs),
+            "source_globs": list(self.rules.source_globs),
         }
 
 
@@ -333,6 +378,20 @@ class Violation:
 # --------------------------------------------------------------------
 # Path classification
 # --------------------------------------------------------------------
+
+def _glob_to_regex(glob: str) -> re.Pattern[str]:
+    """Compile a path glob: `**` crosses directories, `*` and `?` don't."""
+    tokens: list[str] = re.split(r"(\*\*/|\*\*|\*|\?)", glob)
+    pattern: str = "".join(
+        GLOB_TOKENS.get(token, re.escape(token)) for token in tokens
+    )
+    return re.compile(pattern)
+
+
+def matches_any_glob(path: str, globs: tuple[str, ...]) -> bool:
+    """Return True if a repo-relative path fully matches any glob."""
+    return any(_glob_to_regex(glob).fullmatch(path) for glob in globs)
+
 
 def is_test_path(path: str) -> bool:
     """Return True if a repo-relative path looks like test code.
@@ -514,11 +573,15 @@ def _status_for(code: str) -> ChangeStatus:
     return ChangeStatus.MODIFIED
 
 
-def _changed_file(path: str, status: ChangeStatus) -> ChangedFile:
+def _changed_file(
+    path: str,
+    status: ChangeStatus,
+    rules: PathRules,
+) -> ChangedFile:
     return ChangedFile(
         path=path,
         status=status,
-        is_test=is_test_path(path),
+        is_test=rules.is_test(path),
         is_code=is_code_path(path),
     )
 
@@ -527,6 +590,7 @@ def changed_since_base(
     repo: Path,
     base: str,
     untracked: list[str],
+    rules: PathRules,
 ) -> list[ChangedFile]:
     """Return every file the working tree changes relative to the base.
 
@@ -534,6 +598,7 @@ def changed_since_base(
         repo: The repository root.
         base: The diff base commit SHA.
         untracked: Untracked files, which count as added.
+        rules: The repo's patterns for telling tests from source.
 
     Returns:
         Tracked changes (committed, staged, and unstaged) plus the
@@ -553,10 +618,10 @@ def changed_since_base(
     ]
     changed: dict[str, ChangedFile] = {}
     for code, path in zip(tokens[0::2], tokens[1::2]):
-        changed[path] = _changed_file(path, _status_for(code))
+        changed[path] = _changed_file(path, _status_for(code), rules)
 
     for path in untracked:
-        changed[path] = _changed_file(path, ChangeStatus.ADDED)
+        changed[path] = _changed_file(path, ChangeStatus.ADDED, rules)
 
     return [changed[path] for path in sorted(changed)]
 
@@ -710,7 +775,16 @@ def cmd_snapshot(args: argparse.Namespace) -> int:
         for path in sorted(dirty_paths(repo, exclude))
     }
     untracked: list[str] = untracked_paths(repo, exclude)
-    changed: list[ChangedFile] = changed_since_base(repo, base, untracked)
+    rules: PathRules = PathRules(
+        test_globs=tuple(args.test_glob),
+        source_globs=tuple(args.source_glob),
+    )
+    changed: list[ChangedFile] = changed_since_base(
+        repo,
+        base,
+        untracked,
+        rules,
+    )
     write_patch(repo, base, untracked, out_dir / PATCH_FILE)
 
     snapshot: Snapshot = Snapshot(
@@ -720,6 +794,7 @@ def cmd_snapshot(args: argparse.Namespace) -> int:
         base=base,
         dirty=dirty,
         changed_files=changed,
+        rules=rules,
     )
     (out_dir / SNAPSHOT_FILE).write_text(
         json.dumps(snapshot.to_dict(), indent=2),
@@ -819,7 +894,7 @@ def _check_planned_path(
         report.errors.append(f"{where}: path must be repo-relative")
         return
 
-    if not is_test_path(path):
+    if not snapshot.rules.is_test(path):
         report.errors.append(
             f"{where}: not a test path. The writer may only touch test "
             "files (tests/, test_*.py, *.test.ts, ...)",
@@ -1189,6 +1264,7 @@ def check_result(
 def _classify_changes(
     changed: list[str],
     allowed: set[str],
+    rules: PathRules,
 ) -> tuple[list[str], list[tuple[str, ViolationKind]]]:
     allowed_changes: list[str] = []
     violations: list[tuple[str, ViolationKind]] = []
@@ -1199,12 +1275,53 @@ def _classify_changes(
 
         kind: ViolationKind = (
             ViolationKind.UNPLANNED_TEST
-            if is_test_path(path)
+            if rules.is_test(path)
             else ViolationKind.SOURCE
         )
         violations.append((path, kind))
 
     return allowed_changes, violations
+
+
+def _check_head(snapshot: Snapshot, report: Report) -> bool:
+    """Report an error if HEAD moved since the snapshot.
+
+    Returns:
+        True if HEAD moved.
+    """
+    head: str = resolve_commit(snapshot.repo_root, "HEAD")
+    if head == snapshot.head:
+        return False
+
+    report.errors.append(
+        f"HEAD moved from {snapshot.head} to {head}: the agent must "
+        "never commit, reset, or switch branches. Not auto-reverted.",
+    )
+    return True
+
+
+def _handle_violations(
+    snapshot: Snapshot,
+    flagged: list[tuple[str, ViolationKind]],
+    report: Report,
+    *,
+    should_restore: bool,
+) -> list[Violation]:
+    """Report each flagged file, and revert it when should_restore is set."""
+    violations: list[Violation] = [
+        Violation(
+            path=path,
+            kind=kind,
+            restored=should_restore and restore(snapshot, path),
+        )
+        for path, kind in flagged
+    ]
+    for violation in violations:
+        report.errors.append(
+            f"{violation.kind.value} file changed: {violation.path}",
+        )
+
+    return violations
 
 
 def cmd_check(args: argparse.Namespace) -> int:
@@ -1218,32 +1335,21 @@ def cmd_check(args: argparse.Namespace) -> int:
     allowed: set[str] = _planned_paths(plan)
     report: Report = Report()
 
-    head: str = resolve_commit(snapshot.repo_root, "HEAD")
-    is_head_moved: bool = head != snapshot.head
-    if is_head_moved:
-        report.errors.append(
-            f"HEAD moved from {snapshot.head} to {head}: the writer must "
-            "never commit, reset, or switch branches. Not auto-reverted.",
-        )
+    is_head_moved: bool = _check_head(snapshot, report)
 
     allowed_changes: list[str]
     flagged: list[tuple[str, ViolationKind]]
     allowed_changes, flagged = _classify_changes(
         _changed_since_snapshot(snapshot),
         allowed,
+        snapshot.rules,
     )
-    violations: list[Violation] = [
-        Violation(
-            path=path,
-            kind=kind,
-            restored=args.restore and restore(snapshot, path),
-        )
-        for path, kind in flagged
-    ]
-    for violation in violations:
-        report.errors.append(
-            f"{violation.kind.value} file changed: {violation.path}",
-        )
+    violations: list[Violation] = _handle_violations(
+        snapshot,
+        flagged,
+        report,
+        should_restore=args.restore,
+    )
 
     counts: dict[str, int] = {}
     if args.result:
@@ -1267,12 +1373,46 @@ def cmd_check(args: argparse.Namespace) -> int:
     return EXIT_PASS if is_clean else EXIT_FAIL
 
 
+def cmd_check_source(args: argparse.Namespace) -> int:
+    """Flag (and optionally revert) every test file changed since snapshot.
+
+    Raises:
+        GuardError: If the snapshot cannot be read or git fails.
+    """
+    snapshot: Snapshot = load_snapshot(Path(args.snapshot))
+    report: Report = Report()
+    is_head_moved: bool = _check_head(snapshot, report)
+    changed: list[str] = _changed_since_snapshot(snapshot)
+    violations: list[Violation] = _handle_violations(
+        snapshot,
+        [
+            (path, ViolationKind.TEST)
+            for path in changed
+            if snapshot.rules.is_test(path)
+        ],
+        report,
+        should_restore=args.restore,
+    )
+    is_clean: bool = not report.errors
+    _emit({
+        "status": "PASS" if is_clean else "FAIL",
+        "head_moved": is_head_moved,
+        "allowed_changes": [
+            path for path in changed if not snapshot.rules.is_test(path)
+        ],
+        "violations": [violation.to_dict() for violation in violations],
+        "errors": report.errors,
+        "warnings": report.warnings,
+    })
+    return EXIT_PASS if is_clean else EXIT_FAIL
+
+
 # --------------------------------------------------------------------
 # CLI
 # --------------------------------------------------------------------
 
 def build_parser() -> argparse.ArgumentParser:
-    """Build the command-line parser for all three subcommands."""
+    """Build the command-line parser for every subcommand."""
     parser: argparse.ArgumentParser = argparse.ArgumentParser(
         description="Guard and plan checks for the write-tests pipeline.",
     )
@@ -1283,6 +1423,8 @@ def build_parser() -> argparse.ArgumentParser:
     snapshot: argparse.ArgumentParser = commands.add_parser("snapshot")
     snapshot.add_argument("--base", required=True)
     snapshot.add_argument("--out", required=True)
+    snapshot.add_argument("--test-glob", action="append", default=[])
+    snapshot.add_argument("--source-glob", action="append", default=[])
     snapshot.set_defaults(handler=cmd_snapshot)
 
     validate: argparse.ArgumentParser = commands.add_parser("validate-plan")
@@ -1296,6 +1438,11 @@ def build_parser() -> argparse.ArgumentParser:
     check.add_argument("--result")
     check.add_argument("--restore", action="store_true")
     check.set_defaults(handler=cmd_check)
+
+    source: argparse.ArgumentParser = commands.add_parser("check-source")
+    source.add_argument("--snapshot", required=True)
+    source.add_argument("--restore", action="store_true")
+    source.set_defaults(handler=cmd_check_source)
     return parser
 
 

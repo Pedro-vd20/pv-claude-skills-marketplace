@@ -10,7 +10,7 @@ of bugs, and writes the tests that expose them.
 | `agents/test-planner` | Opus 5.5. Learns how the repo tests code (runner, unit and integration layout, mocking style), reads the change adversarially, and returns a JSON plan: every test, its mocks and how each is verified, and its exact assertions. Pipeline-only, read-only (no shell) |
 | `agents/test-writer` | Sonnet 5.5. Writes the planned tests in the repo's style, runs them, and reports each as PASS / FAILS_SUSPECTED_BUG / DISPUTED / BLOCKED / BROKEN. May edit only the planned test files |
 | `scripts/test_guard.py` | The deterministic guard. `snapshot` backs up the working tree; `validate-plan` rejects plans that touch non-test paths or leave a changed source file uncovered; `check --restore` reverts every change outside the plan |
-| `references/testing-rules.md` | The rules both agents follow: unit tests are the bulk and are organized by file, every mock is verified, happy path → branches → edge cases → error paths → suspected bugs, few integration tests, deterministic performance proxies |
+| `references/testing-rules.md` | The rules both agents follow: unit tests are the bulk and are organized by file, every mock the run calls is asserted exactly (void methods too), happy path → branches → edge cases → exception handling → each method → bad actor input, test files in `tests/resources/`, no repeated assertions, never rewrite a failing test to pass a PR, minimal happy-path integration tests, timed performance tests only where warranted |
 
 ## Usage
 
@@ -36,6 +36,11 @@ installed: the pipeline never installs dependencies.
 - **Why a skill, not one agent:** Claude Code subagents can't spawn
   subagents. So the Opus planner returns its plan to the skill, and the
   skill dispatches the Sonnet writer with it.
+
+- **The reverse check:** `test_guard.py check-source` reverts test files
+  that a source-writing agent changed. The `coding-workflows` loop uses it
+  for its implementer. Repos with an unusual layout can pass `--test-glob`
+  and `--source-glob` when taking the snapshot.
 
 Files ignored by git (for example `.env`) are invisible to the guard. Test
 caches (`__pycache__`, `.pytest_cache`, `.coverage`, ...) are allowed to

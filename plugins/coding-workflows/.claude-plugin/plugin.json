@@ -1,8 +1,22 @@
 {
   "name": "coding-workflows",
-  "description": "Skills and agents that chain plan/implement/review/fix loops, turn specs and user requests into technical implementation docs, and run verification-gated or large-scale migration workflows.",
-  "version": "0.1.0",
+  "description": "Builds features end to end: turns a spec into an implementation doc, then loops a coder, test agents, and a reviewer until nothing blocks. Also includes a first-principles skill for deciding or auditing hard-to-reverse design choices.",
+  "version": "0.4.0",
   "author": {
     "name": "Pedro Velasquez"
-  }
+  },
+  "skills": [
+    "./skills/first-principles",
+    "./skills/build-feature"
+  ],
+  "agents": [
+    "./agents/spec-to-techdoc.md",
+    "./agents/repo-profiler.md",
+    "./agents/implementer.md",
+    "./agents/command-runner.md"
+  ],
+  "dependencies": [
+    "testing-practices",
+    "review-agents"
+  ]
 }

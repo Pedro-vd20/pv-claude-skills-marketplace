@@ -1,7 +1,7 @@
 {
   "name": "testing-practices",
   "description": "Testing best practices and an adversarial test-writing pipeline: an Opus planner decides what unit and integration tests a change needs, and a Sonnet writer writes them, touching only test files.",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "author": {
     "name": "Pedro Velasquez"
   },
